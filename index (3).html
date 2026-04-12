@@ -1,0 +1,2757 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="FitTrack">
+<meta name="theme-color" content="#0e0e0e">
+<meta name="description" content="Daily Gym & Meal Tracker for Vegetarian Athletes">
+<title>FitTrack — Gym & Meal Tracker</title>
+
+<!-- PWA Manifest injected inline via JS -->
+<link id="pwa-manifest" rel="manifest">
+
+<!-- Apple touch icon (green dot on dark bg) -->
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='100' fill='%230e0e0e'/%3E%3Ccircle cx='256' cy='256' r='120' fill='%23b5f23c'/%3E%3Ctext x='256' y='310' font-size='140' text-anchor='middle' fill='%230e0e0e'%3E💪%3C/text%3E%3C/svg%3E">
+
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Instrument+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0e0e0e;
+    --surface: #161616;
+    --surface2: #1e1e1e;
+    --surface3: #262626;
+    --border: #2a2a2a;
+    --border2: #333;
+    --accent: #b5f23c;
+    --accent-dim: rgba(181,242,60,0.12);
+    --accent-dim2: rgba(181,242,60,0.06);
+    --text: #f0f0f0;
+    --text2: #999;
+    --text3: #666;
+    --red: #ff5c5c;
+    --red-dim: rgba(255,92,92,0.12);
+    --blue: #5cb8ff;
+    --blue-dim: rgba(92,184,255,0.12);
+    --orange: #ffaa5c;
+    --orange-dim: rgba(255,170,92,0.12);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Instrument Sans', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Grain overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 9999;
+    opacity: 0.4;
+  }
+
+  /* LAYOUT */
+  .app {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 0 24px 60px;
+  }
+
+  /* TOPBAR */
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 28px 0 32px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 32px;
+    animation: fadeDown 0.5s ease both;
+  }
+
+  .logo {
+    font-family: 'Syne', sans-serif;
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .logo-dot {
+    width: 10px; height: 10px;
+    background: var(--accent);
+    border-radius: 50%;
+    box-shadow: 0 0 12px var(--accent);
+  }
+
+  .date-display {
+    font-size: 13px;
+    color: var(--text2);
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    padding: 8px 16px;
+    border-radius: 8px;
+    letter-spacing: 0.3px;
+  }
+
+  /* DATE NAV */
+  .date-nav {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 28px;
+    animation: fadeUp 0.4s 0.1s ease both;
+  }
+
+  .date-nav button {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text2);
+    width: 36px; height: 36px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 16px;
+    transition: all 0.2s;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  .date-nav button:hover {
+    background: var(--surface3);
+    color: var(--text);
+    border-color: var(--border2);
+  }
+
+  .current-date {
+    font-family: 'Syne', sans-serif;
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--text);
+    min-width: 220px;
+  }
+
+  .today-btn {
+    background: var(--accent-dim) !important;
+    border-color: rgba(181,242,60,0.3) !important;
+    color: var(--accent) !important;
+    font-size: 12px !important;
+    width: auto !important;
+    padding: 0 14px !important;
+    font-family: 'Instrument Sans', sans-serif;
+    font-weight: 500;
+  }
+
+  /* TABS */
+  .tabs {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 28px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 5px;
+    animation: fadeUp 0.4s 0.15s ease both;
+  }
+
+  .tab {
+    flex: 1;
+    padding: 10px 20px;
+    border-radius: 9px;
+    border: none;
+    background: transparent;
+    color: var(--text3);
+    font-family: 'Instrument Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 0.2px;
+  }
+
+  .tab.active {
+    background: var(--surface3);
+    color: var(--text);
+    border: 1px solid var(--border2);
+  }
+
+  .tab:hover:not(.active) { color: var(--text2); }
+
+  /* CONTENT PANELS */
+  .panel { display: none; animation: fadeUp 0.3s ease both; }
+  .panel.active { display: block; }
+
+  /* SECTION HEADER */
+  .section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+  }
+
+  .section-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .section-title .icon {
+    font-size: 16px;
+  }
+
+  /* ADD BUTTON */
+  .add-btn {
+    background: var(--accent);
+    border: none;
+    color: #0e0e0e;
+    font-family: 'Syne', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 9px 18px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 0.2px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .add-btn:hover {
+    background: #c8f54e;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 20px rgba(181,242,60,0.3);
+  }
+
+  /* CARDS GRID */
+  .cards-grid {
+    display: grid;
+    gap: 10px;
+  }
+
+  /* WORKOUT ENTRY CARD */
+  .entry-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px 20px;
+    transition: all 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .entry-card::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 3px;
+    background: var(--accent);
+    border-radius: 3px 0 0 3px;
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+
+  .entry-card:hover { border-color: var(--border2); }
+  .entry-card:hover::before { opacity: 1; }
+
+  .entry-card.meal-card::before { background: var(--orange); }
+  .entry-card.meal-card:hover { border-color: #3a2a1a; }
+
+  .card-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .card-left { flex: 1; }
+
+  .card-name {
+    font-family: 'Syne', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 4px;
+  }
+
+  .card-meta {
+    font-size: 12.5px;
+    color: var(--text2);
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+
+  .meta-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    padding: 3px 9px;
+    border-radius: 5px;
+    font-size: 12px;
+    color: var(--text2);
+  }
+
+  .meta-tag.green { background: var(--accent-dim); border-color: rgba(181,242,60,0.2); color: var(--accent); }
+  .meta-tag.orange { background: var(--orange-dim); border-color: rgba(255,170,92,0.2); color: var(--orange); }
+  .meta-tag.blue { background: var(--blue-dim); border-color: rgba(92,184,255,0.2); color: var(--blue); }
+
+  .card-actions {
+    display: flex;
+    gap: 6px;
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+
+  .entry-card:hover .card-actions { opacity: 1; }
+
+  .icon-btn {
+    width: 30px; height: 30px;
+    border-radius: 7px;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    color: var(--text3);
+    cursor: pointer;
+    font-size: 13px;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.2s;
+  }
+
+  .icon-btn:hover { background: var(--surface3); color: var(--text); border-color: var(--border2); }
+  .icon-btn.delete:hover { background: var(--red-dim); color: var(--red); border-color: rgba(255,92,92,0.3); }
+
+  /* SETS TABLE */
+  .sets-table {
+    margin-top: 12px;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
+    gap: 6px;
+  }
+
+  .set-chip {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 8px 10px;
+    text-align: center;
+  }
+
+  .set-num { font-size: 10px; color: var(--text3); margin-bottom: 3px; text-transform: uppercase; letter-spacing: 0.8px; }
+  .set-data { font-size: 13px; font-weight: 500; color: var(--text); }
+
+  /* PROGRESS BAR */
+  .progress-wrap {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px 20px;
+    margin-bottom: 16px;
+  }
+
+  .progress-label {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+
+  .progress-title { font-size: 13px; color: var(--text2); }
+  .progress-val { font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 700; color: var(--accent); }
+
+  .progress-bar {
+    height: 6px;
+    background: var(--surface3);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), #7ddf6a);
+    border-radius: 10px;
+    transition: width 0.6s cubic-bezier(0.4,0,0.2,1);
+  }
+
+  .progress-fill.orange { background: linear-gradient(90deg, var(--orange), #ff7a1a); }
+  .progress-fill.blue { background: linear-gradient(90deg, var(--blue), #3a8fd9); }
+
+  /* MODAL OVERLAY */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.75);
+    backdrop-filter: blur(6px);
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s;
+  }
+
+  .modal-overlay.open {
+    opacity: 1;
+    pointer-events: all;
+  }
+
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    border-radius: 18px;
+    padding: 30px;
+    width: 100%;
+    max-width: 500px;
+    transform: translateY(20px);
+    transition: transform 0.25s;
+    box-shadow: 0 40px 80px rgba(0,0,0,0.5);
+  }
+
+  .modal-overlay.open .modal {
+    transform: translateY(0);
+  }
+
+  .modal-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 20px;
+    font-weight: 800;
+    color: var(--text);
+    margin-bottom: 22px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  /* FORM ELEMENTS */
+  .form-group { margin-bottom: 16px; }
+
+  .form-label {
+    display: block;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text2);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 8px;
+  }
+
+  .form-input, .form-select, .form-textarea {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    border-radius: 9px;
+    padding: 11px 14px;
+    color: var(--text);
+    font-family: 'Instrument Sans', sans-serif;
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .form-input:focus, .form-select:focus, .form-textarea:focus {
+    border-color: rgba(181,242,60,0.5);
+    box-shadow: 0 0 0 3px rgba(181,242,60,0.08);
+  }
+
+  .form-select option { background: var(--surface2); }
+
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .form-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+
+  .modal-actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 24px;
+  }
+
+  .btn-primary {
+    flex: 1;
+    background: var(--accent);
+    border: none;
+    color: #0e0e0e;
+    font-family: 'Syne', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    padding: 12px;
+    border-radius: 9px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .btn-primary:hover { background: #c8f54e; }
+  .btn-primary.orange-btn { background: var(--orange); }
+  .btn-primary.orange-btn:hover { background: #ffbb7a; }
+
+  .btn-secondary {
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    color: var(--text2);
+    font-family: 'Instrument Sans', sans-serif;
+    font-size: 14px;
+    padding: 12px 20px;
+    border-radius: 9px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .btn-secondary:hover { background: var(--surface3); color: var(--text); }
+
+  /* SETS BUILDER */
+  .sets-builder { display: flex; flex-direction: column; gap: 8px; }
+
+  .set-row {
+    display: grid;
+    grid-template-columns: 40px 1fr 1fr auto;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .set-label {
+    font-size: 12px;
+    color: var(--text3);
+    font-weight: 500;
+    text-align: center;
+  }
+
+  .remove-set {
+    width: 30px; height: 30px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    color: var(--text3);
+    cursor: pointer;
+    font-size: 16px;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.2s;
+  }
+
+  .remove-set:hover { background: var(--red-dim); color: var(--red); border-color: rgba(255,92,92,0.3); }
+
+  .add-set-btn {
+    background: var(--surface2);
+    border: 1px dashed var(--border2);
+    color: var(--text3);
+    font-family: 'Instrument Sans', sans-serif;
+    font-size: 13px;
+    padding: 9px;
+    border-radius: 9px;
+    cursor: pointer;
+    width: 100%;
+    transition: all 0.2s;
+    margin-top: 4px;
+  }
+
+  .add-set-btn:hover { background: var(--surface3); color: var(--text2); }
+
+  /* STATS ROW */
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin-bottom: 24px;
+    animation: fadeUp 0.4s 0.2s ease both;
+  }
+
+  .stat-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px 18px;
+    transition: border-color 0.2s;
+  }
+
+  .stat-box:hover { border-color: var(--border2); }
+
+  .stat-box-val {
+    font-family: 'Syne', sans-serif;
+    font-size: 24px;
+    font-weight: 800;
+    color: var(--accent);
+    line-height: 1;
+    margin-bottom: 5px;
+  }
+
+  .stat-box-val.orange { color: var(--orange); }
+  .stat-box-val.blue { color: var(--blue); }
+  .stat-box-val.red { color: var(--red); }
+
+  .stat-box-label {
+    font-size: 12px;
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+  }
+
+  /* EMPTY STATE */
+  .empty-state {
+    text-align: center;
+    padding: 50px 20px;
+    color: var(--text3);
+    border: 1px dashed var(--border);
+    border-radius: 14px;
+    background: var(--surface);
+  }
+
+  .empty-icon { font-size: 36px; margin-bottom: 12px; }
+  .empty-title { font-family: 'Syne', sans-serif; font-size: 16px; color: var(--text2); margin-bottom: 6px; }
+  .empty-sub { font-size: 13px; }
+
+  /* NOTES AREA */
+  .notes-section {
+    margin-top: 24px;
+    animation: fadeUp 0.4s 0.3s ease both;
+  }
+
+  .notes-box {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    color: var(--text);
+    font-family: 'Instrument Sans', sans-serif;
+    font-size: 14px;
+    resize: vertical;
+    min-height: 90px;
+    outline: none;
+    transition: border-color 0.2s;
+    line-height: 1.6;
+  }
+
+  .notes-box:focus { border-color: rgba(181,242,60,0.4); }
+  .notes-box::placeholder { color: var(--text3); }
+
+  /* CHECKLIST */
+  .checklist { display: flex; flex-direction: column; gap: 8px; }
+
+  .check-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 16px;
+    transition: all 0.2s;
+    cursor: pointer;
+  }
+
+  .check-item:hover { border-color: var(--border2); }
+  .check-item.checked { background: var(--accent-dim2); border-color: rgba(181,242,60,0.2); }
+  .check-item.checked .check-label { text-decoration: line-through; color: var(--text3); }
+
+  .check-box {
+    width: 20px; height: 20px;
+    border-radius: 6px;
+    border: 2px solid var(--border2);
+    background: transparent;
+    flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.2s;
+    color: transparent;
+    font-size: 12px;
+  }
+
+  .check-item.checked .check-box {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #0e0e0e;
+  }
+
+  .check-label { font-size: 14px; color: var(--text); flex: 1; }
+  .check-protein { font-size: 12px; color: var(--text3); background: var(--surface2); border: 1px solid var(--border); padding: 2px 8px; border-radius: 5px; }
+
+  /* WATER TRACKER */
+  .water-tracker {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px 20px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+
+  .water-cups {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    flex: 1;
+  }
+
+  .cup {
+    width: 32px; height: 32px;
+    border-radius: 8px;
+    border: 1.5px solid var(--border2);
+    background: transparent;
+    cursor: pointer;
+    font-size: 16px;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.2s;
+    color: var(--text3);
+  }
+
+  .cup.filled {
+    background: var(--blue-dim);
+    border-color: rgba(92,184,255,0.4);
+    color: var(--blue);
+  }
+
+  .cup:hover { transform: scale(1.1); }
+
+  .water-label {
+    font-size: 13px;
+    color: var(--text2);
+    min-width: 80px;
+    text-align: right;
+  }
+
+  .water-count {
+    font-family: 'Syne', sans-serif;
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--blue);
+  }
+
+  /* STEPS QUICK BUTTONS */
+  .step-btn {
+    background: var(--surface3);
+    border: 1px solid var(--border2);
+    border-radius: 8px;
+    color: var(--text2);
+    font-family: 'Instrument Sans', sans-serif;
+    font-size: 12px;
+    font-weight: 500;
+    padding: 8px 14px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .step-btn:hover { background: var(--accent-dim); color: var(--accent); border-color: rgba(181,242,60,0.3); }
+  .step-btn.minus:hover { background: var(--red-dim); color: var(--red); border-color: rgba(255,92,92,0.3); }
+  .step-btn.reset:hover { background: var(--surface2); color: var(--text3); }
+
+  /* TODAY'S PLANNED ROUTINE */
+  .plan-card {
+    background: linear-gradient(135deg, rgba(181,242,60,0.08), rgba(92,184,255,0.04));
+    border: 1px solid rgba(181,242,60,0.25);
+    border-radius: 14px;
+    padding: 18px 20px;
+    animation: fadeUp 0.4s ease both;
+  }
+  .plan-title { font-family: 'Syne', sans-serif; font-size: 18px; font-weight: 800; color: var(--accent); margin-bottom: 4px; }
+  .plan-focus { font-size: 12px; color: var(--text2); margin-bottom: 14px; letter-spacing: 0.3px; }
+  .plan-warmup { font-size: 12px; color: var(--text3); background: var(--surface2); border: 1px solid var(--border); padding: 8px 12px; border-radius: 8px; margin-bottom: 12px; }
+  .plan-list { display: flex; flex-direction: column; gap: 8px; }
+  .plan-ex {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    transition: all 0.2s;
+  }
+  .plan-ex:hover { border-color: var(--border2); }
+  .plan-ex.done { background: var(--accent-dim2); border-color: rgba(181,242,60,0.25); }
+  .plan-ex-left { flex: 1; min-width: 0; }
+  .plan-ex-name { font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 700; color: var(--text); margin-bottom: 3px; }
+  .plan-ex.done .plan-ex-name { color: var(--accent); }
+  .plan-ex-meta { font-size: 11px; color: var(--text3); line-height: 1.4; }
+  .plan-ex-target { font-family: 'Syne', sans-serif; font-size: 12px; font-weight: 700; color: var(--accent); background: var(--accent-dim); border: 1px solid rgba(181,242,60,0.25); padding: 5px 10px; border-radius: 6px; white-space: nowrap; }
+  .plan-log-btn {
+    background: var(--accent);
+    border: none;
+    color: #0e0e0e;
+    font-family: 'Syne', sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 8px 14px;
+    border-radius: 7px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.2s;
+  }
+  .plan-log-btn:hover { background: #c8f54e; }
+  .plan-ex.done .plan-log-btn { background: transparent; color: var(--accent); border: 1px solid rgba(181,242,60,0.3); cursor: default; }
+  .plan-rest {
+    text-align: center;
+    padding: 36px 20px;
+    background: var(--surface);
+    border: 1px dashed var(--border);
+    border-radius: 14px;
+  }
+  .plan-rest-icon { font-size: 42px; margin-bottom: 10px; }
+  .plan-rest-title { font-family: 'Syne', sans-serif; font-size: 18px; font-weight: 700; color: var(--text); margin-bottom: 6px; }
+  .plan-rest-sub { font-size: 13px; color: var(--text2); line-height: 1.6; }
+
+  @media (max-width: 640px) {
+    .plan-ex { flex-wrap: wrap; gap: 8px; }
+    .plan-ex-left { flex: 1 1 100%; }
+    .plan-ex-target { flex: 0 0 auto; }
+  }
+
+  /* ANIMATIONS */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(14px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes fadeDown {
+    from { opacity: 0; transform: translateY(-10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* WEIGHT LOG */
+  .weight-section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px 20px;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .weight-input-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: 1;
+  }
+
+  .weight-display {
+    font-family: 'Syne', sans-serif;
+    font-size: 32px;
+    font-weight: 800;
+    color: var(--text);
+    min-width: 80px;
+  }
+
+  .weight-unit { font-size: 16px; color: var(--text3); font-weight: 400; }
+
+  .weight-controls { display: flex; flex-direction: column; gap: 4px; }
+
+  .wt-btn {
+    width: 28px; height: 28px;
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    border-radius: 7px;
+    color: var(--text2);
+    cursor: pointer;
+    font-size: 14px;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.2s;
+  }
+
+  .wt-btn:hover { background: var(--surface3); color: var(--text); }
+
+  /* MOOD SELECTOR */
+  .mood-wrap {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+
+  .mood-btn {
+    flex: 1;
+    padding: 10px;
+    border-radius: 10px;
+    border: 1.5px solid var(--border);
+    background: var(--surface);
+    cursor: pointer;
+    text-align: center;
+    font-size: 22px;
+    transition: all 0.2s;
+  }
+
+  .mood-btn:hover { transform: scale(1.05); border-color: var(--border2); }
+  .mood-btn.selected { border-color: var(--accent); background: var(--accent-dim); }
+
+  .mood-label { font-size: 10px; color: var(--text3); margin-top: 3px; letter-spacing: 0.5px; text-transform: uppercase; }
+
+  /* MUSCLE GROUP TAGS */
+  .muscle-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+  }
+
+  .muscle-tag {
+    font-size: 11px;
+    padding: 3px 9px;
+    border-radius: 5px;
+    border: 1px solid rgba(181,242,60,0.2);
+    background: var(--accent-dim);
+    color: var(--accent);
+    font-weight: 500;
+  }
+
+  /* PWA & MOBILE ENHANCEMENTS */
+  :root {
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  body {
+    padding-top: var(--safe-top);
+    padding-bottom: calc(70px + var(--safe-bottom));
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior: none;
+  }
+
+  /* INSTALL BANNER */
+  .install-banner {
+    display: none;
+    position: fixed;
+    bottom: calc(70px + var(--safe-bottom) + 10px);
+    left: 16px; right: 16px;
+    background: var(--accent);
+    color: #0e0e0e;
+    border-radius: 14px;
+    padding: 14px 18px;
+    z-index: 200;
+    align-items: center;
+    gap: 12px;
+    box-shadow: 0 8px 32px rgba(181,242,60,0.4);
+    animation: slideUp 0.4s ease both;
+  }
+
+  .install-banner.visible { display: flex; }
+
+  .install-banner-text { flex: 1; }
+  .install-banner-title { font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 800; }
+  .install-banner-sub { font-size: 12px; opacity: 0.7; margin-top: 2px; }
+
+  .install-btn {
+    background: #0e0e0e;
+    color: var(--accent);
+    border: none;
+    font-family: 'Syne', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 9px 16px;
+    border-radius: 9px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .install-dismiss {
+    background: transparent;
+    border: none;
+    color: #0e0e0e;
+    font-size: 20px;
+    cursor: pointer;
+    padding: 4px;
+    opacity: 0.6;
+  }
+
+  /* BOTTOM NAV (mobile) */
+  .bottom-nav {
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    height: calc(60px + var(--safe-bottom));
+    padding-bottom: var(--safe-bottom);
+    background: rgba(14,14,14,0.95);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: flex-start;
+    z-index: 100;
+  }
+
+  .nav-item {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 10px 0 0;
+    cursor: pointer;
+    transition: all 0.2s;
+    border: none;
+    background: transparent;
+    gap: 4px;
+  }
+
+  .nav-icon { font-size: 20px; transition: transform 0.2s; }
+  .nav-label { font-size: 10px; color: var(--text3); font-family: 'Instrument Sans', sans-serif; letter-spacing: 0.3px; transition: color 0.2s; }
+
+  .nav-item.active .nav-icon { transform: scale(1.15); }
+  .nav-item.active .nav-label { color: var(--accent); }
+
+  /* Hide desktop tabs on mobile, show bottom nav */
+  @media (max-width: 640px) {
+    .tabs { display: none; }
+    .app { padding: 0 16px calc(80px + var(--safe-bottom)); }
+    .topbar { padding: 16px 0 20px; }
+    .current-date { font-size: 16px; min-width: 0; }
+    .stats-row { grid-template-columns: repeat(2, 1fr); }
+    .form-row, .form-row-3 { grid-template-columns: 1fr; }
+    .modal { padding: 22px 18px; }
+    /* Bigger touch targets */
+    .check-item { padding: 14px 16px; min-height: 52px; }
+    .cup { width: 36px; height: 36px; font-size: 18px; }
+    .add-btn { padding: 11px 16px; }
+    .entry-card { padding: 16px; }
+  }
+
+  @media (min-width: 641px) {
+    .bottom-nav { display: none; }
+    body { padding-bottom: 60px; }
+  }
+
+  @keyframes slideUp {
+    from { transform: translateY(20px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+  }
+
+  /* SYNC STATUS PILL */
+  .sync-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    padding: 5px 12px;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    color: var(--text3);
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: 'Instrument Sans', sans-serif;
+  }
+  .sync-pill:hover { border-color: var(--border2); color: var(--text2); }
+  .sync-pill.synced { border-color: rgba(181,242,60,0.3); background: var(--accent-dim); color: var(--accent); }
+  .sync-pill.syncing { border-color: rgba(92,184,255,0.3); background: var(--blue-dim); color: var(--blue); }
+  .sync-pill.error { border-color: rgba(255,92,92,0.3); background: var(--red-dim); color: var(--red); }
+  .sync-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+  .sync-pill.syncing .sync-dot { animation: pulse 1s infinite; }
+
+  /* SETTINGS MODAL */
+  .settings-section { margin-bottom: 20px; }
+  .settings-label { font-size: 11px; color: var(--text3); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 10px; font-weight: 500; }
+  .settings-desc { font-size: 12.5px; color: var(--text2); line-height: 1.6; margin-bottom: 12px; background: var(--surface2); border: 1px solid var(--border); border-radius: 9px; padding: 12px 14px; }
+  .settings-desc a { color: var(--accent); text-decoration: none; }
+  .settings-desc code { background: var(--surface3); padding: 1px 5px; border-radius: 4px; font-size: 11px; color: var(--orange); }
+  .step-badge { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; background: var(--accent); color: #0e0e0e; font-size: 11px; font-weight: 700; margin-right: 6px; flex-shrink: 0; }
+  .step-row { display: flex; align-items: flex-start; gap: 0; margin-bottom: 8px; font-size: 13px; color: var(--text2); }
+  .connected-box { background: var(--accent-dim); border: 1px solid rgba(181,242,60,0.25); border-radius: 10px; padding: 14px 16px; display: flex; align-items: center; gap: 12px; }
+  .connected-box .sheet-name { font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 700; color: var(--accent); }
+  .connected-box .sheet-id { font-size: 11px; color: rgba(181,242,60,0.5); margin-top: 2px; font-family: monospace; }
+  .disconnect-btn { margin-left: auto; background: var(--red-dim); border: 1px solid rgba(255,92,92,0.3); color: var(--red); font-size: 12px; padding: 6px 12px; border-radius: 7px; cursor: pointer; }
+
+  /* iOS install hint */
+  .ios-hint {
+    display: none;
+    position: fixed;
+    bottom: calc(70px + var(--safe-bottom) + 10px);
+    left: 16px; right: 16px;
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    border-radius: 14px;
+    padding: 16px 18px;
+    z-index: 200;
+    text-align: center;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+    animation: slideUp 0.4s ease both;
+  }
+
+  .ios-hint.visible { display: block; }
+  .ios-hint-title { font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 700; color: var(--text); margin-bottom: 8px; }
+  .ios-hint-steps { font-size: 13px; color: var(--text2); line-height: 1.8; }
+  .ios-hint-close { margin-top: 12px; background: var(--surface3); border: 1px solid var(--border2); color: var(--text2); padding: 8px 20px; border-radius: 8px; cursor: pointer; font-size: 13px; }
+
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <div class="logo">
+      <div class="logo-dot"></div>
+      FitTrack
+    </div>
+    <div style="display:flex;align-items:center;gap:10px">
+      <div class="sync-pill" id="syncPill" onclick="openSettings()">
+        <span class="sync-dot"></span>
+        <span id="syncLabel">Connect Sheets</span>
+      </div>
+      <div class="date-display" id="realDate"></div>
+    </div>
+  </div>
+
+  <!-- DATE NAV -->
+  <div class="date-nav">
+    <button onclick="changeDate(-1)">←</button>
+    <div class="current-date" id="currentDateDisplay"></div>
+    <button onclick="changeDate(1)">→</button>
+    <button class="today-btn" onclick="goToday()">Today</button>
+  </div>
+
+  <!-- TABS -->
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('workout', this)">💪 Workout</button>
+    <button class="tab" onclick="switchTab('meals', this)">🥗 Meals</button>
+    <button class="tab" onclick="switchTab('overview', this)">📊 Overview</button>
+  </div>
+
+  <!-- WORKOUT PANEL -->
+  <div class="panel active" id="panel-workout">
+
+    <div class="stats-row" id="workout-stats">
+      <div class="stat-box">
+        <div class="stat-box-val" id="stat-exercises">0</div>
+        <div class="stat-box-label">Exercises</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-box-val orange" id="stat-sets">0</div>
+        <div class="stat-box-label">Total Sets</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-box-val blue" id="stat-volume">0</div>
+        <div class="stat-box-label">Volume (kg)</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-box-val red" id="stat-duration">0</div>
+        <div class="stat-box-label">Duration (min)</div>
+      </div>
+    </div>
+
+    <!-- Mood -->
+    <div class="section-header" style="margin-bottom:10px">
+      <div class="section-title"><span class="icon">😊</span> Energy Level</div>
+    </div>
+    <div class="mood-wrap" id="moodWrap">
+      <div class="mood-btn" onclick="setMood('😴','Tired')" data-mood="😴"><div>😴</div><div class="mood-label">Tired</div></div>
+      <div class="mood-btn" onclick="setMood('😐','Okay')" data-mood="😐"><div>😐</div><div class="mood-label">Okay</div></div>
+      <div class="mood-btn" onclick="setMood('💪','Good')" data-mood="💪"><div>💪</div><div class="mood-label">Good</div></div>
+      <div class="mood-btn" onclick="setMood('🔥','Fire')" data-mood="🔥"><div>🔥</div><div class="mood-label">Beast</div></div>
+    </div>
+
+    <!-- Duration -->
+    <div style="margin-bottom:20px">
+      <div class="section-header" style="margin-bottom:10px">
+        <div class="section-title"><span class="icon">⏱️</span> Workout Duration</div>
+      </div>
+      <div class="weight-section" style="margin-bottom:0">
+        <div class="weight-input-wrap">
+          <div class="weight-display" id="durationDisplay">45 <span class="weight-unit">min</span></div>
+          <div class="weight-controls">
+            <button class="wt-btn" onclick="adjustDuration(5)">+</button>
+            <button class="wt-btn" onclick="adjustDuration(-5)">−</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Today's planned routine -->
+    <div id="routine-section" style="margin-bottom:24px"></div>
+
+    <!-- Exercises -->
+    <div class="section-header">
+      <div class="section-title"><span class="icon">🏋️</span> Logged Exercises</div>
+      <button class="add-btn" onclick="openModal('workout')">+ Add Exercise</button>
+    </div>
+
+    <div class="cards-grid" id="workout-list"></div>
+
+    <!-- Notes -->
+    <div class="notes-section">
+      <div class="section-title" style="margin-bottom:10px"><span class="icon">📝</span> Workout Notes</div>
+      <textarea class="notes-box" id="workout-notes" placeholder="How did the session feel? Any PRs? Pain or fatigue to note..." oninput="saveNotes('workout')"></textarea>
+    </div>
+
+  </div>
+
+  <!-- MEALS PANEL -->
+  <div class="panel" id="panel-meals">
+
+    <!-- Protein progress -->
+    <div class="progress-wrap" style="animation: fadeUp 0.3s ease both">
+      <div class="progress-label">
+        <span class="progress-title">🥩 Daily Protein Target</span>
+        <span class="progress-val" id="protein-display">0 / 130g</span>
+      </div>
+      <div class="progress-bar">
+        <div class="progress-fill" id="protein-bar" style="width:0%"></div>
+      </div>
+    </div>
+
+    <div class="progress-wrap" style="animation: fadeUp 0.3s 0.05s ease both">
+      <div class="progress-label">
+        <span class="progress-title">🔥 Calorie Intake</span>
+        <span class="progress-val" id="cal-display">0 / 2200 kcal</span>
+      </div>
+      <div class="progress-bar">
+        <div class="progress-fill orange" id="cal-bar" style="width:0%"></div>
+      </div>
+    </div>
+
+    <!-- Water tracker -->
+    <div class="section-header" style="margin-bottom:10px">
+      <div class="section-title"><span class="icon">💧</span> Water Intake</div>
+    </div>
+    <div class="water-tracker" style="animation: fadeUp 0.3s 0.1s ease both">
+      <div class="water-cups" id="water-cups"></div>
+      <div class="water-label">
+        <div class="water-count" id="water-count">0</div>
+        <div style="font-size:11px;color:var(--text3)">/ 8 glasses</div>
+      </div>
+    </div>
+
+    <!-- Meal checklist -->
+    <div class="section-header" style="margin-bottom:12px;animation: fadeUp 0.3s 0.15s ease both">
+      <div class="section-title"><span class="icon">✅</span> Meal Checklist</div>
+    </div>
+    <div class="checklist" id="meal-checklist" style="animation: fadeUp 0.3s 0.15s ease both; margin-bottom:20px"></div>
+
+    <!-- Custom meals -->
+    <div class="section-header" style="margin-bottom:12px;animation: fadeUp 0.3s 0.2s ease both">
+      <div class="section-title"><span class="icon">🍽️</span> Custom Meals</div>
+      <button class="add-btn" style="background:var(--orange);color:#0e0e0e" onclick="openModal('meal')">+ Add Meal</button>
+    </div>
+    <div class="cards-grid" id="meal-list" style="animation: fadeUp 0.3s 0.2s ease both"></div>
+
+    <!-- Notes -->
+    <div class="notes-section">
+      <div class="section-title" style="margin-bottom:10px"><span class="icon">📝</span> Meal Notes</div>
+      <textarea class="notes-box" id="meal-notes" placeholder="Cravings, how food made you feel, cheat meals..." oninput="saveNotes('meal')"></textarea>
+    </div>
+
+  </div>
+
+  <!-- OVERVIEW PANEL -->
+  <div class="panel" id="panel-overview">
+
+    <!-- Weight -->
+    <div class="section-header" style="margin-bottom:12px;animation: fadeUp 0.3s ease both">
+      <div class="section-title"><span class="icon">⚖️</span> Body Weight</div>
+    </div>
+    <div class="weight-section" style="margin-bottom:20px;animation: fadeUp 0.3s 0.05s ease both">
+      <div class="weight-input-wrap">
+        <div>
+          <div style="font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:1px;margin-bottom:4px">Today's Weight</div>
+          <div class="weight-display" id="weightDisplay">92 <span class="weight-unit">kg</span></div>
+        </div>
+        <div class="weight-controls">
+          <button class="wt-btn" onclick="adjustWeight(0.5)">+</button>
+          <button class="wt-btn" onclick="adjustWeight(-0.5)">−</button>
+        </div>
+      </div>
+      <div style="text-align:right">
+        <div style="font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:1px;margin-bottom:4px">Goal</div>
+        <div style="font-family:'Syne',sans-serif;font-size:18px;font-weight:700;color:var(--accent)">84 kg</div>
+        <div style="font-size:11px;color:var(--text3);margin-top:2px" id="weight-diff">8 kg to go</div>
+      </div>
+    </div>
+
+    <!-- Steps tracker -->
+    <div class="section-header" style="margin-bottom:12px;animation: fadeUp 0.3s 0.08s ease both">
+      <div class="section-title"><span class="icon">👟</span> Daily Steps</div>
+    </div>
+    <div class="progress-wrap" style="animation: fadeUp 0.3s 0.08s ease both; background: var(--surface); margin-bottom: 20px">
+      <div class="progress-label">
+        <span class="progress-title">Steps walked today</span>
+        <span class="progress-val" id="steps-display" style="color:var(--blue)">0 / 10,000</span>
+      </div>
+      <div class="progress-bar">
+        <div class="progress-fill blue" id="steps-bar" style="width:0%"></div>
+      </div>
+      <div style="display:flex;gap:6px;margin-top:14px;flex-wrap:wrap;align-items:center">
+        <button class="step-btn" onclick="adjustSteps(500)">+500</button>
+        <button class="step-btn" onclick="adjustSteps(1000)">+1k</button>
+        <button class="step-btn" onclick="adjustSteps(2500)">+2.5k</button>
+        <button class="step-btn" onclick="adjustSteps(5000)">+5k</button>
+        <button class="step-btn minus" onclick="adjustSteps(-500)" style="margin-left:auto">−500</button>
+        <button class="step-btn minus" onclick="adjustSteps(-1000)">−1k</button>
+        <button class="step-btn reset" onclick="resetSteps()">Reset</button>
+      </div>
+    </div>
+
+    <!-- Weekly summary grid -->
+    <div class="section-header" style="margin-bottom:12px;animation: fadeUp 0.3s 0.1s ease both">
+      <div class="section-title"><span class="icon">📅</span> This Week</div>
+    </div>
+    <div id="week-grid" style="animation: fadeUp 0.3s 0.15s ease both; margin-bottom:24px"></div>
+
+    <!-- Supplement checklist -->
+    <div class="section-header" style="margin-bottom:12px;animation: fadeUp 0.3s 0.2s ease both">
+      <div class="section-title"><span class="icon">💊</span> Daily Supplements</div>
+    </div>
+    <div class="checklist" id="supp-list" style="animation: fadeUp 0.3s 0.2s ease both"></div>
+
+  </div>
+
+</div>
+
+<!-- BOTTOM NAV (mobile) -->
+<div class="bottom-nav">
+  <button class="nav-item active" id="nav-workout" onclick="switchTabMobile('workout', this)">
+    <span class="nav-icon">💪</span>
+    <span class="nav-label">Workout</span>
+  </button>
+  <button class="nav-item" id="nav-meals" onclick="switchTabMobile('meals', this)">
+    <span class="nav-icon">🥗</span>
+    <span class="nav-label">Meals</span>
+  </button>
+  <button class="nav-item" id="nav-overview" onclick="switchTabMobile('overview', this)">
+    <span class="nav-icon">📊</span>
+    <span class="nav-label">Overview</span>
+  </button>
+</div>
+
+<!-- INSTALL BANNER (Android) -->
+<div class="install-banner" id="installBanner">
+  <div class="install-banner-text">
+    <div class="install-banner-title">📲 Add to Home Screen</div>
+    <div class="install-banner-sub">Install FitTrack as an app — free & offline!</div>
+  </div>
+  <button class="install-btn" id="installBtn">Install</button>
+  <button class="install-dismiss" onclick="dismissInstall()">×</button>
+</div>
+
+<!-- IOS INSTALL HINT -->
+<div class="ios-hint" id="iosHint">
+  <div class="ios-hint-title">📲 Install FitTrack on iPhone</div>
+  <div class="ios-hint-steps">
+    1. Tap the <strong>Share</strong> button (□↑) in Safari<br>
+    2. Scroll down and tap <strong>"Add to Home Screen"</strong><br>
+    3. Tap <strong>Add</strong> — done! 🎉
+  </div>
+  <button class="ios-hint-close" onclick="document.getElementById('iosHint').classList.remove('visible')">Got it!</button>
+</div>
+
+<!-- SETTINGS / GOOGLE SHEETS MODAL -->
+<div class="modal-overlay" id="modal-settings">
+  <div class="modal" style="max-width:540px;max-height:90vh;overflow-y:auto">
+    <div class="modal-title">⚙️ Google Sheets Sync</div>
+
+    <!-- NOT CONNECTED STATE -->
+    <div id="settings-setup">
+      <div class="settings-desc">
+        Your workout and meal data will auto-save to <strong style="color:var(--text)">your own private Google Sheet</strong> every time you log something. Follow the steps below — takes about 5 minutes. 🕐
+      </div>
+
+      <div class="settings-section">
+        <div class="settings-label">Step 1 — Create your Google Sheet</div>
+        <div class="settings-desc">
+          <div class="step-row"><span class="step-badge">1</span>Go to <a href="https://sheets.new" target="_blank">sheets.new</a> to create a new Google Sheet</div>
+          <div class="step-row"><span class="step-badge">2</span>Name it <code>FitTrack Data</code></div>
+          <div class="step-row"><span class="step-badge">3</span>Copy the Sheet ID from the URL:<br><code style="word-break:break-all">https://docs.google.com/spreadsheets/d/<strong style="color:var(--accent)">THIS_PART</strong>/edit</code></div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Paste Your Sheet ID</label>
+          <input type="text" class="form-input" id="sheetId" placeholder="1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgVE2upms">
+        </div>
+      </div>
+
+      <div class="settings-section">
+        <div class="settings-label">Step 2 — Create a Google Apps Script</div>
+        <div class="settings-desc">
+          <div class="step-row"><span class="step-badge">1</span>In your Google Sheet, click <code>Extensions</code> → <code>Apps Script</code></div>
+          <div class="step-row"><span class="step-badge">2</span>Delete all existing code and paste the script below</div>
+          <div class="step-row"><span class="step-badge">3</span>Click <code>💾 Save</code>, then click <code>▶ Deploy</code> → <code>New deployment</code></div>
+          <div class="step-row"><span class="step-badge">4</span>Set type to <code>Web app</code>, set <code>Who has access</code> to <code>Anyone</code>, click <code>Deploy</code></div>
+          <div class="step-row"><span class="step-badge">5</span>Copy the <strong style="color:var(--text)">Web app URL</strong> and paste it below</div>
+        </div>
+
+        <div style="background:var(--surface2);border:1px solid var(--border);border-radius:9px;padding:14px;margin-bottom:12px;position:relative">
+          <div style="font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px">Apps Script Code — Copy this entire block</div>
+          <pre id="appsScriptCode" style="font-size:11px;color:#c8f0a0;line-height:1.6;white-space:pre-wrap;font-family:monospace;overflow-x:auto"></pre>
+          <button onclick="copyScript()" style="position:absolute;top:12px;right:12px;background:var(--surface3);border:1px solid var(--border2);color:var(--text2);font-size:11px;padding:5px 10px;border-radius:6px;cursor:pointer" id="copyScriptBtn">Copy</button>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Paste Your Web App URL</label>
+          <input type="text" class="form-input" id="webAppUrl" placeholder="https://script.google.com/macros/s/ABC.../exec">
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <button class="btn-secondary" onclick="closeModal('settings')">Cancel</button>
+        <button class="btn-primary" onclick="saveSheetConfig()">✅ Connect & Test</button>
+      </div>
+    </div>
+
+    <!-- CONNECTED STATE -->
+    <div id="settings-connected" style="display:none">
+      <div class="connected-box" style="margin-bottom:20px">
+        <span style="font-size:24px">📊</span>
+        <div>
+          <div class="sheet-name">FitTrack Data</div>
+          <div class="sheet-id" id="connected-sheet-id"></div>
+        </div>
+        <button class="disconnect-btn" onclick="disconnectSheets()">Disconnect</button>
+      </div>
+
+      <div class="settings-section">
+        <div class="settings-label">Sync Options</div>
+        <div style="display:flex;flex-direction:column;gap:10px">
+          <button class="btn-primary" onclick="syncAllToSheets()" style="text-align:center">☁️ Sync Today's Data Now</button>
+          <button class="btn-secondary" style="text-align:center" onclick="window.open('https://docs.google.com/spreadsheets/d/'+getConfig().sheetId, '_blank')">📊 Open Google Sheet</button>
+        </div>
+      </div>
+
+      <div class="settings-section" style="margin-top:16px">
+        <div class="settings-label">Auto-Sync</div>
+        <div class="check-item" id="autoSyncToggle" onclick="toggleAutoSync()" style="cursor:pointer">
+          <div class="check-box" id="autoSyncBox">✓</div>
+          <div class="check-label">Auto-sync data after every change</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- BACKUP & RESTORE (always visible) -->
+    <div class="settings-section" style="border-top:1px solid var(--border);padding-top:20px;margin-top:20px">
+      <div class="settings-label">💾 Backup & Restore</div>
+      <div class="settings-desc">
+        Export all your FitTrack data as a JSON file for safekeeping, or restore from a previous backup. Useful before clearing browser data or moving to a new device.
+      </div>
+      <div style="display:flex;gap:10px;margin-top:12px">
+        <button class="btn-secondary" style="flex:1;text-align:center" onclick="exportData()">⬇️ Export JSON</button>
+        <button class="btn-secondary" style="flex:1;text-align:center" onclick="document.getElementById('importFile').click()">⬆️ Import JSON</button>
+        <input type="file" id="importFile" accept=".json,application/json" style="display:none" onchange="importData(event)">
+      </div>
+    </div>
+
+    <div class="modal-actions" style="margin-top:20px">
+      <button class="btn-secondary" style="width:100%" onclick="closeModal('settings')">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- WORKOUT MODAL -->
+<div class="modal-overlay" id="modal-workout">
+  <div class="modal">
+    <div class="modal-title">🏋️ Log Exercise</div>
+    <div class="form-group">
+      <label class="form-label">Exercise Name</label>
+      <input type="text" class="form-input" id="ex-name" placeholder="e.g. Bench Press, Squats...">
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Muscle Group</label>
+        <select class="form-select" id="ex-muscle">
+          <option>Chest</option>
+          <option>Back</option>
+          <option>Shoulders</option>
+          <option>Biceps</option>
+          <option>Triceps</option>
+          <option>Legs</option>
+          <option>Core</option>
+          <option>Cardio</option>
+          <option>Full Body</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Type</label>
+        <select class="form-select" id="ex-type">
+          <option>Strength</option>
+          <option>Hypertrophy</option>
+          <option>Endurance</option>
+          <option>Cardio</option>
+          <option>Flexibility</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Sets</label>
+      <div class="sets-builder" id="sets-builder">
+        <div class="set-row" id="set-header" style="font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:0.8px;">
+          <div style="text-align:center">Set</div>
+          <div>Weight (kg)</div>
+          <div>Reps</div>
+          <div></div>
+        </div>
+      </div>
+      <button class="add-set-btn" onclick="addSetRow()">+ Add Set</button>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Notes</label>
+      <input type="text" class="form-input" id="ex-notes" placeholder="RPE, form cues, etc.">
+    </div>
+    <div class="modal-actions">
+      <button class="btn-secondary" onclick="closeModal('workout')">Cancel</button>
+      <button class="btn-primary" onclick="saveExercise()">Save Exercise</button>
+    </div>
+  </div>
+</div>
+
+<!-- MEAL MODAL -->
+<div class="modal-overlay" id="modal-meal">
+  <div class="modal">
+    <div class="modal-title">🍽️ Log Meal</div>
+    <div class="form-group">
+      <label class="form-label">Meal Name</label>
+      <input type="text" class="form-input" id="meal-name" placeholder="e.g. Paneer bhurji, Protein shake...">
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Meal Time</label>
+        <select class="form-select" id="meal-time">
+          <option>Early Morning</option>
+          <option>Breakfast</option>
+          <option>Mid-Morning Snack</option>
+          <option>Lunch</option>
+          <option>Pre-Workout</option>
+          <option>Dinner</option>
+          <option>Before Bed</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Quantity</label>
+        <input type="text" class="form-input" id="meal-qty" placeholder="e.g. 100g, 1 bowl...">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Protein (g)</label>
+        <input type="number" class="form-input" id="meal-protein" placeholder="0" min="0">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Calories (kcal)</label>
+        <input type="number" class="form-input" id="meal-cal" placeholder="0" min="0">
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Notes</label>
+      <input type="text" class="form-input" id="meal-note" placeholder="How did it taste? Any subs?">
+    </div>
+    <div class="modal-actions">
+      <button class="btn-secondary" onclick="closeModal('meal')">Cancel</button>
+      <button class="btn-primary orange-btn" onclick="saveMeal()">Log Meal</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─── STATE ───────────────────────────────────────────────────────────
+let currentDate = new Date();
+currentDate.setHours(0,0,0,0);
+
+const WEIGHT_DEFAULT = 92;
+const WEIGHT_GOAL = 84;
+const STEPS_GOAL = 10000;
+
+// ─── 5-DAY WEIGHT LOSS ROUTINE (92 → 84 kg, 45 min/day) ─────────────
+// Day indices: 0=Sun, 1=Mon, 2=Tue, 3=Wed, 4=Thu, 5=Fri, 6=Sat
+const WORKOUT_ROUTINE = {
+  1: {
+    name: "Push Day",
+    focus: "Chest · Shoulders · Triceps",
+    duration: 45,
+    warmup: "5 min treadmill walk or light bike",
+    exercises: [
+      { name: "Barbell Bench Press", muscle: "Chest", type: "Strength", sets: 4, reps: 10, note: "Compound lift — prioritize form, 90s rest" },
+      { name: "Incline Dumbbell Press", muscle: "Chest", type: "Hypertrophy", sets: 3, reps: 12, note: "30° incline, squeeze at top" },
+      { name: "Seated Shoulder Press", muscle: "Shoulders", type: "Hypertrophy", sets: 3, reps: 12, note: "Keep core tight" },
+      { name: "Lateral Raises", muscle: "Shoulders", type: "Hypertrophy", sets: 3, reps: 15, note: "Lighter weight, strict form" },
+      { name: "Tricep Rope Pushdown", muscle: "Triceps", type: "Hypertrophy", sets: 3, reps: 15, note: "Full extension, 60s rest" },
+      { name: "HIIT Treadmill Finisher", muscle: "Cardio", type: "Cardio", sets: 1, reps: 5, note: "5 min: 30s sprint / 30s walk x5" }
+    ]
+  },
+  2: {
+    name: "Leg Day",
+    focus: "Quads · Hamstrings · Glutes · Core",
+    duration: 45,
+    warmup: "5 min stationary bike + leg swings",
+    exercises: [
+      { name: "Barbell Back Squat", muscle: "Legs", type: "Strength", sets: 4, reps: 10, note: "King of lower body — heavy but safe, 2 min rest" },
+      { name: "Romanian Deadlift", muscle: "Legs", type: "Hypertrophy", sets: 3, reps: 12, note: "Hinge at hips, feel the hamstring stretch" },
+      { name: "Leg Press", muscle: "Legs", type: "Hypertrophy", sets: 3, reps: 12, note: "Feet shoulder-width, full range" },
+      { name: "Walking Lunges", muscle: "Legs", type: "Hypertrophy", sets: 3, reps: 12, note: "12 reps per leg, hold dumbbells" },
+      { name: "Standing Calf Raises", muscle: "Legs", type: "Hypertrophy", sets: 3, reps: 15, note: "Slow eccentric, pause at top" },
+      { name: "Plank Hold", muscle: "Core", type: "Endurance", sets: 3, reps: 45, note: "45 seconds per set, straight line" }
+    ]
+  },
+  3: {
+    name: "Pull Day",
+    focus: "Back · Biceps · Rear Delts",
+    duration: 45,
+    warmup: "5 min rowing machine",
+    exercises: [
+      { name: "Lat Pulldown", muscle: "Back", type: "Strength", sets: 4, reps: 10, note: "Wide grip, squeeze shoulder blades down" },
+      { name: "Seated Cable Row", muscle: "Back", type: "Hypertrophy", sets: 3, reps: 12, note: "Pull to belly, retract scapula" },
+      { name: "Single-Arm Dumbbell Row", muscle: "Back", type: "Hypertrophy", sets: 3, reps: 12, note: "12 reps per arm, keep back flat" },
+      { name: "Face Pulls", muscle: "Shoulders", type: "Hypertrophy", sets: 3, reps: 15, note: "Great for posture & rear delts" },
+      { name: "Barbell Bicep Curl", muscle: "Biceps", type: "Hypertrophy", sets: 3, reps: 12, note: "No swinging, 60s rest" },
+      { name: "Cycling Finisher", muscle: "Cardio", type: "Cardio", sets: 1, reps: 5, note: "5 min steady moderate pace" }
+    ]
+  },
+  4: {
+    name: "Full Body HIIT",
+    focus: "Fat burn circuit · Full body",
+    duration: 45,
+    warmup: "5 min dynamic stretching + jumping jacks",
+    exercises: [
+      { name: "Goblet Squats", muscle: "Legs", type: "Endurance", sets: 4, reps: 15, note: "Hold one dumbbell at chest, 45s rest" },
+      { name: "Push-ups", muscle: "Chest", type: "Endurance", sets: 4, reps: 12, note: "Knee push-ups if needed, controlled tempo" },
+      { name: "Kettlebell Swings", muscle: "Full Body", type: "Endurance", sets: 4, reps: 15, note: "Hip hinge, explosive drive" },
+      { name: "Mountain Climbers", muscle: "Core", type: "Endurance", sets: 4, reps: 30, note: "30 total = 15 per leg, fast pace" },
+      { name: "Burpees", muscle: "Full Body", type: "Cardio", sets: 3, reps: 10, note: "All-out effort, 60s rest between" }
+    ]
+  },
+  5: {
+    name: "Power Day",
+    focus: "Deadlifts · Glutes · Upper mix",
+    duration: 45,
+    warmup: "5 min bike + hip openers",
+    exercises: [
+      { name: "Conventional Deadlift", muscle: "Back", type: "Strength", sets: 4, reps: 8, note: "Heaviest lift — form first ALWAYS, 2-3 min rest" },
+      { name: "Bulgarian Split Squat", muscle: "Legs", type: "Hypertrophy", sets: 3, reps: 10, note: "10 reps per leg with dumbbells" },
+      { name: "Hip Thrust", muscle: "Legs", type: "Hypertrophy", sets: 3, reps: 12, note: "Squeeze glutes hard at top, 2s pause" },
+      { name: "Pull-ups (or Assisted)", muscle: "Back", type: "Strength", sets: 3, reps: 8, note: "Use assist machine if needed" },
+      { name: "Dumbbell Shoulder Press", muscle: "Shoulders", type: "Hypertrophy", sets: 3, reps: 12, note: "Neutral grip, full range" },
+      { name: "Hanging Knee Raises", muscle: "Core", type: "Hypertrophy", sets: 3, reps: 15, note: "Slow & controlled, no swinging" }
+    ]
+  },
+  0: null, // Sunday - rest
+  6: null  // Saturday - rest
+};
+
+function dateKey(d) {
+  return d.toISOString().split('T')[0];
+}
+
+function getData(key) {
+  try { return JSON.parse(localStorage.getItem(key)) || null; } catch { return null; }
+}
+
+function setData(key, val) {
+  localStorage.setItem(key, JSON.stringify(val));
+}
+
+function getDayData() {
+  return getData('fittrack-' + dateKey(currentDate)) || {
+    exercises: [],
+    meals: [],
+    mealChecks: {},
+    suppChecks: {},
+    water: 0,
+    mood: null,
+    duration: 45,
+    weight: WEIGHT_DEFAULT,
+    steps: 0,
+    workoutNotes: '',
+    mealNotes: ''
+  };
+}
+
+function saveDayData(data) {
+  setData('fittrack-' + dateKey(currentDate), data);
+}
+
+// ─── DATE NAV ────────────────────────────────────────────────────────
+function updateDateDisplay() {
+  const opts = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+  document.getElementById('currentDateDisplay').textContent = currentDate.toLocaleDateString('en-IN', opts);
+  const today = new Date(); today.setHours(0,0,0,0);
+  const diff = Math.round((currentDate - today) / 86400000);
+  if (diff === 0) document.getElementById('currentDateDisplay').textContent += ' (Today)';
+  else if (diff === -1) document.getElementById('currentDateDisplay').textContent += ' (Yesterday)';
+}
+
+function changeDate(delta) {
+  currentDate.setDate(currentDate.getDate() + delta);
+  updateDateDisplay();
+  loadDay();
+}
+
+function goToday() {
+  currentDate = new Date(); currentDate.setHours(0,0,0,0);
+  updateDateDisplay();
+  loadDay();
+}
+
+// ─── TABS ────────────────────────────────────────────────────────────
+function switchTab(name, el) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('panel-' + name).classList.add('active');
+  loadDay();
+}
+
+// ─── MODAL ───────────────────────────────────────────────────────────
+function openModal(type) {
+  if (type === 'workout') {
+    resetSetBuilder();
+    document.getElementById('ex-name').value = '';
+    document.getElementById('ex-notes').value = '';
+    document.getElementById('modal-workout').classList.add('open');
+  } else {
+    document.getElementById('meal-name').value = '';
+    document.getElementById('meal-qty').value = '';
+    document.getElementById('meal-protein').value = '';
+    document.getElementById('meal-cal').value = '';
+    document.getElementById('meal-note').value = '';
+    document.getElementById('modal-meal').classList.add('open');
+  }
+}
+
+function closeModal(type) {
+  document.getElementById('modal-' + type).classList.remove('open');
+}
+
+document.querySelectorAll('.modal-overlay').forEach(overlay => {
+  overlay.addEventListener('click', function(e) {
+    if (e.target === this) this.classList.remove('open');
+  });
+});
+
+// ─── SETS BUILDER ────────────────────────────────────────────────────
+let setCount = 0;
+
+function resetSetBuilder() {
+  setCount = 0;
+  const builder = document.getElementById('sets-builder');
+  const header = document.getElementById('set-header');
+  builder.innerHTML = '';
+  builder.appendChild(header);
+  addSetRow();
+  addSetRow();
+  addSetRow();
+}
+
+function addSetRow() {
+  setCount++;
+  const row = document.createElement('div');
+  row.className = 'set-row';
+  row.dataset.set = setCount;
+  row.innerHTML = `
+    <div class="set-label">S${setCount}</div>
+    <input type="number" class="form-input" placeholder="60" min="0" step="0.5" style="padding:9px 12px">
+    <input type="number" class="form-input" placeholder="10" min="0" style="padding:9px 12px">
+    <button class="remove-set" onclick="this.parentElement.remove()">×</button>
+  `;
+  document.getElementById('sets-builder').appendChild(row);
+}
+
+// ─── ROUTINE (TODAY'S PLAN) ──────────────────────────────────────────
+function renderRoutine(data) {
+  const section = document.getElementById('routine-section');
+  if (!section) return;
+
+  const dayNum = currentDate.getDay();
+  const plan = WORKOUT_ROUTINE[dayNum];
+
+  if (!plan) {
+    section.innerHTML = `
+      <div class="plan-rest">
+        <div class="plan-rest-icon">🛌</div>
+        <div class="plan-rest-title">Rest Day</div>
+        <div class="plan-rest-sub">Active recovery: aim for 10,000 steps, stretch, stay hydrated.<br>You can still log a workout below if you're feeling great! 💪</div>
+      </div>
+    `;
+    return;
+  }
+
+  const loggedNames = (data.exercises || []).map(e => (e.name || '').toLowerCase().trim());
+
+  const exercisesHtml = plan.exercises.map((ex, i) => {
+    const isDone = loggedNames.includes(ex.name.toLowerCase().trim());
+    const target = (ex.type === 'Cardio' && ex.sets === 1)
+      ? `${ex.reps} min`
+      : `${ex.sets} × ${ex.reps}`;
+    return `
+      <div class="plan-ex ${isDone ? 'done' : ''}">
+        <div class="plan-ex-left">
+          <div class="plan-ex-name">${isDone ? '✓ ' : ''}${ex.name}</div>
+          <div class="plan-ex-meta">${ex.muscle} · ${ex.type}${ex.note ? ' · ' + ex.note : ''}</div>
+        </div>
+        <div class="plan-ex-target">${target}</div>
+        ${isDone
+          ? '<button class="plan-log-btn">Done</button>'
+          : `<button class="plan-log-btn" onclick="loadPlannedExercise(${i})">+ Log</button>`}
+      </div>
+    `;
+  }).join('');
+
+  section.innerHTML = `
+    <div class="plan-card">
+      <div class="plan-title">📋 ${plan.name}</div>
+      <div class="plan-focus">${plan.focus} · ~${plan.duration} min</div>
+      <div class="plan-warmup">🔥 Warmup: ${plan.warmup}</div>
+      <div class="plan-list">${exercisesHtml}</div>
+    </div>
+  `;
+}
+
+function loadPlannedExercise(index) {
+  const dayNum = currentDate.getDay();
+  const plan = WORKOUT_ROUTINE[dayNum];
+  if (!plan) return;
+  const ex = plan.exercises[index];
+  if (!ex) return;
+
+  // Build prefilled set rows
+  setCount = 0;
+  const builder = document.getElementById('sets-builder');
+  const header = document.getElementById('set-header');
+  builder.innerHTML = '';
+  builder.appendChild(header);
+  for (let i = 0; i < ex.sets; i++) {
+    setCount++;
+    const row = document.createElement('div');
+    row.className = 'set-row';
+    row.dataset.set = setCount;
+    row.innerHTML = `
+      <div class="set-label">S${setCount}</div>
+      <input type="number" class="form-input" placeholder="0" min="0" step="0.5" style="padding:9px 12px">
+      <input type="number" class="form-input" placeholder="${ex.reps}" min="0" style="padding:9px 12px">
+      <button class="remove-set" onclick="this.parentElement.remove()">×</button>
+    `;
+    builder.appendChild(row);
+  }
+
+  // Prefill form
+  document.getElementById('ex-name').value = ex.name;
+  document.getElementById('ex-muscle').value = ex.muscle;
+  document.getElementById('ex-type').value = ex.type;
+  document.getElementById('ex-notes').value = ex.note || '';
+  document.getElementById('modal-workout').classList.add('open');
+}
+
+// ─── SAVE EXERCISE ───────────────────────────────────────────────────
+function saveExercise() {
+  const name = document.getElementById('ex-name').value.trim();
+  if (!name) { document.getElementById('ex-name').focus(); return; }
+
+  const sets = [];
+  document.querySelectorAll('#sets-builder .set-row:not(#set-header)').forEach(row => {
+    const inputs = row.querySelectorAll('input');
+    const weight = parseFloat(inputs[0].value) || 0;
+    const reps = parseInt(inputs[1].value) || 0;
+    if (reps > 0 || weight > 0) sets.push({ weight, reps });
+  });
+
+  const exercise = {
+    id: Date.now(),
+    name,
+    muscle: document.getElementById('ex-muscle').value,
+    type: document.getElementById('ex-type').value,
+    sets,
+    notes: document.getElementById('ex-notes').value.trim()
+  };
+
+  const data = getDayData();
+  data.exercises.push(exercise);
+  saveDayData(data);
+  closeModal('workout');
+  renderWorkout(data);
+}
+
+// ─── SAVE MEAL ───────────────────────────────────────────────────────
+function saveMeal() {
+  const name = document.getElementById('meal-name').value.trim();
+  if (!name) { document.getElementById('meal-name').focus(); return; }
+
+  const meal = {
+    id: Date.now(),
+    name,
+    time: document.getElementById('meal-time').value,
+    qty: document.getElementById('meal-qty').value.trim(),
+    protein: parseFloat(document.getElementById('meal-protein').value) || 0,
+    calories: parseFloat(document.getElementById('meal-cal').value) || 0,
+    note: document.getElementById('meal-note').value.trim()
+  };
+
+  const data = getDayData();
+  data.meals.push(meal);
+  saveDayData(data);
+  closeModal('meal');
+  renderMeals(data);
+}
+
+// ─── RENDER WORKOUT ──────────────────────────────────────────────────
+function renderWorkout(data) {
+  // Render today's planned routine (updates done-state based on logged exercises)
+  renderRoutine(data);
+
+  const list = document.getElementById('workout-list');
+  list.innerHTML = '';
+
+  if (!data.exercises.length) {
+    list.innerHTML = `<div class="empty-state">
+      <div class="empty-icon">🏋️</div>
+      <div class="empty-title">No exercises logged yet</div>
+      <div class="empty-sub">Tap "+ Add Exercise" to start tracking</div>
+    </div>`;
+  } else {
+    data.exercises.forEach((ex, i) => {
+      const totalVol = ex.sets.reduce((a, s) => a + (s.weight * s.reps), 0);
+      const card = document.createElement('div');
+      card.className = 'entry-card';
+      card.style.animationDelay = (i * 0.05) + 's';
+
+      const setsHtml = ex.sets.map((s, idx) => `
+        <div class="set-chip">
+          <div class="set-num">Set ${idx+1}</div>
+          <div class="set-data">${s.weight}kg × ${s.reps}</div>
+        </div>
+      `).join('');
+
+      card.innerHTML = `
+        <div class="card-top">
+          <div class="card-left">
+            <div class="card-name">${ex.name}</div>
+            <div class="muscle-tags" style="margin-bottom:8px">
+              <span class="muscle-tag">${ex.muscle}</span>
+              <span class="meta-tag">${ex.type}</span>
+              <span class="meta-tag green">${ex.sets.length} sets</span>
+              <span class="meta-tag blue">${totalVol} kg vol</span>
+            </div>
+          </div>
+          <div class="card-actions">
+            <button class="icon-btn delete" onclick="deleteExercise(${ex.id})">🗑</button>
+          </div>
+        </div>
+        <div class="sets-table">${setsHtml}</div>
+        ${ex.notes ? `<div style="margin-top:10px;font-size:12px;color:var(--text3);font-style:italic">📝 ${ex.notes}</div>` : ''}
+      `;
+      list.appendChild(card);
+    });
+  }
+
+  // Update stats
+  const totalSets = data.exercises.reduce((a, e) => a + e.sets.length, 0);
+  const totalVol = data.exercises.reduce((a, e) => a + e.sets.reduce((b, s) => b + s.weight * s.reps, 0), 0);
+  document.getElementById('stat-exercises').textContent = data.exercises.length;
+  document.getElementById('stat-sets').textContent = totalSets;
+  document.getElementById('stat-volume').textContent = Math.round(totalVol);
+  document.getElementById('stat-duration').textContent = data.duration || 45;
+
+  // Mood
+  document.querySelectorAll('.mood-btn').forEach(btn => {
+    btn.classList.toggle('selected', btn.dataset.mood === data.mood);
+  });
+
+  // Duration
+  document.getElementById('durationDisplay').innerHTML = `${data.duration || 45} <span class="weight-unit">min</span>`;
+
+  // Notes
+  document.getElementById('workout-notes').value = data.workoutNotes || '';
+}
+
+// ─── RENDER MEALS ────────────────────────────────────────────────────
+const MEAL_CHECKLIST = [
+  { id: 'em', label: 'Early Morning — Oats + Chia + Banana', protein: '~10g', cal: 280 },
+  { id: 'bk', label: 'Breakfast — Paneer bhurji + Rotis', protein: '~25g', cal: 450 },
+  { id: 'mm', label: 'Mid-Morning — Greek yogurt + Nuts', protein: '~20g', cal: 280 },
+  { id: 'lu', label: 'Lunch — Dal + Rajma + Brown Rice', protein: '~22g', cal: 500 },
+  { id: 'pw', label: 'Pre-Workout — Banana + Peanut Butter Toast', protein: '~10g', cal: 320 },
+  { id: 'di', label: 'Dinner — Tofu Stir-fry / Soya Chunks', protein: '~28g', cal: 450 },
+  { id: 'bb', label: 'Before Bed — Warm Milk / Curd', protein: '~8g', cal: 120 },
+];
+
+function renderMeals(data) {
+  // Checklist
+  const checklist = document.getElementById('meal-checklist');
+  checklist.innerHTML = '';
+  MEAL_CHECKLIST.forEach(item => {
+    const checked = data.mealChecks && data.mealChecks[item.id];
+    const div = document.createElement('div');
+    div.className = 'check-item' + (checked ? ' checked' : '');
+    div.onclick = () => toggleMealCheck(item.id);
+    div.innerHTML = `
+      <div class="check-box">${checked ? '✓' : ''}</div>
+      <div class="check-label">${item.label}</div>
+      <div class="check-protein">${item.protein}</div>
+    `;
+    checklist.appendChild(div);
+  });
+
+  // Custom meals
+  const mealList = document.getElementById('meal-list');
+  mealList.innerHTML = '';
+  if (data.meals.length) {
+    data.meals.forEach((meal, i) => {
+      const card = document.createElement('div');
+      card.className = 'entry-card meal-card';
+      card.style.animationDelay = (i * 0.05) + 's';
+      card.innerHTML = `
+        <div class="card-top">
+          <div class="card-left">
+            <div class="card-name">${meal.name}</div>
+            <div class="muscle-tags">
+              <span class="meta-tag orange">${meal.time}</span>
+              ${meal.qty ? `<span class="meta-tag">${meal.qty}</span>` : ''}
+              ${meal.protein ? `<span class="meta-tag green">🥩 ${meal.protein}g protein</span>` : ''}
+              ${meal.calories ? `<span class="meta-tag blue">🔥 ${meal.calories} kcal</span>` : ''}
+            </div>
+          </div>
+          <div class="card-actions">
+            <button class="icon-btn delete" onclick="deleteMeal(${meal.id})">🗑</button>
+          </div>
+        </div>
+        ${meal.note ? `<div style="margin-top:8px;font-size:12px;color:var(--text3);font-style:italic">📝 ${meal.note}</div>` : ''}
+      `;
+      mealList.appendChild(card);
+    });
+  }
+
+  // Protein & calorie progress
+  const checkedProtein = MEAL_CHECKLIST.filter(m => data.mealChecks && data.mealChecks[m.id])
+    .reduce((a, m) => a + parseInt(m.protein.replace(/\D/g, '')), 0);
+  const customProtein = data.meals.reduce((a, m) => a + (m.protein || 0), 0);
+  const totalProtein = checkedProtein + customProtein;
+
+  const checkedCal = MEAL_CHECKLIST.filter(m => data.mealChecks && data.mealChecks[m.id])
+    .reduce((a, m) => a + m.cal, 0);
+  const customCal = data.meals.reduce((a, m) => a + (m.calories || 0), 0);
+  const totalCal = checkedCal + customCal;
+
+  document.getElementById('protein-display').textContent = `${totalProtein} / 130g`;
+  document.getElementById('protein-bar').style.width = Math.min(100, (totalProtein/130)*100) + '%';
+  document.getElementById('cal-display').textContent = `${totalCal} / 2200 kcal`;
+  document.getElementById('cal-bar').style.width = Math.min(100, (totalCal/2200)*100) + '%';
+
+  // Water
+  renderWater(data.water || 0);
+
+  // Notes
+  document.getElementById('meal-notes').value = data.mealNotes || '';
+}
+
+// ─── WATER ───────────────────────────────────────────────────────────
+function renderWater(count) {
+  const container = document.getElementById('water-cups');
+  container.innerHTML = '';
+  for (let i = 0; i < 8; i++) {
+    const cup = document.createElement('div');
+    cup.className = 'cup' + (i < count ? ' filled' : '');
+    cup.innerHTML = '💧';
+    cup.onclick = () => toggleWater(i + 1);
+    container.appendChild(cup);
+  }
+  document.getElementById('water-count').textContent = count;
+}
+
+function toggleWater(n) {
+  const data = getDayData();
+  data.water = data.water === n ? n - 1 : n;
+  saveDayData(data);
+  renderWater(data.water);
+}
+
+// ─── STEPS ───────────────────────────────────────────────────────────
+function adjustSteps(delta) {
+  const data = getDayData();
+  data.steps = Math.max(0, (data.steps || 0) + delta);
+  saveDayData(data);
+  updateStepsDisplay(data.steps);
+}
+
+function resetSteps() {
+  const data = getDayData();
+  data.steps = 0;
+  saveDayData(data);
+  updateStepsDisplay(0);
+}
+
+function updateStepsDisplay(steps) {
+  const el = document.getElementById('steps-display');
+  const bar = document.getElementById('steps-bar');
+  if (el) el.textContent = `${steps.toLocaleString()} / ${STEPS_GOAL.toLocaleString()}`;
+  if (bar) bar.style.width = Math.min(100, (steps / STEPS_GOAL) * 100) + '%';
+}
+
+// ─── OVERVIEW ────────────────────────────────────────────────────────
+const SUPPLEMENTS = [
+  { id: 's1', label: 'Vitamin B12 (500mcg)', color: 'green' },
+  { id: 's2', label: 'Vitamin D3 + K2 (2000 IU)', color: 'orange' },
+  { id: 's3', label: 'Creatine Monohydrate (5g)', color: 'blue' },
+  { id: 's4', label: 'Omega-3 Algae (500mg)', color: 'green' },
+  { id: 's5', label: 'Magnesium Glycinate (300mg)', color: 'blue' },
+  { id: 's6', label: 'Zinc (20mg)', color: 'orange' },
+];
+
+function renderOverview(data) {
+  // Supplements
+  const suppList = document.getElementById('supp-list');
+  suppList.innerHTML = '';
+  SUPPLEMENTS.forEach(s => {
+    const checked = data.suppChecks && data.suppChecks[s.id];
+    const div = document.createElement('div');
+    div.className = 'check-item' + (checked ? ' checked' : '');
+    div.onclick = () => toggleSupp(s.id);
+    div.innerHTML = `
+      <div class="check-box">${checked ? '✓' : ''}</div>
+      <div class="check-label">${s.label}</div>
+    `;
+    suppList.appendChild(div);
+  });
+
+  // Weight
+  const w = data.weight || WEIGHT_DEFAULT;
+  document.getElementById('weightDisplay').innerHTML = `${w} <span class="weight-unit">kg</span>`;
+  const diff = w - WEIGHT_GOAL;
+  const diffText = diff > 0
+    ? `${diff.toFixed(1)} kg to go`
+    : diff < 0
+      ? `${Math.abs(diff).toFixed(1)} kg under goal 🎯`
+      : `Goal reached! 🎉`;
+  document.getElementById('weight-diff').textContent = diffText;
+
+  // Steps
+  updateStepsDisplay(data.steps || 0);
+
+  // Week grid
+  renderWeekGrid();
+}
+
+function renderWeekGrid() {
+  const grid = document.getElementById('week-grid');
+  const days = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+  const today = new Date(); today.setHours(0,0,0,0);
+  const weekStart = new Date(today);
+  weekStart.setDate(today.getDate() - today.getDay() + 1);
+
+  grid.innerHTML = '<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:8px">';
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(weekStart);
+    d.setDate(weekStart.getDate() + i);
+    const key = 'fittrack-' + dateKey(d);
+    const dayData = getData(key);
+    const hasWorkout = dayData && dayData.exercises && dayData.exercises.length > 0;
+    const hasMeals = dayData && dayData.mealChecks && Object.values(dayData.mealChecks).filter(Boolean).length >= 3;
+    const isToday = dateKey(d) === dateKey(today);
+    const isPast = d < today;
+
+    grid.innerHTML += `
+      <div style="background:var(--surface);border:1px solid ${isToday ? 'rgba(181,242,60,0.4)' : 'var(--border)'};border-radius:10px;padding:12px 8px;text-align:center;cursor:pointer" onclick="goToDate('${dateKey(d)}')">
+        <div style="font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:6px">${days[i]}</div>
+        <div style="font-family:'Syne',sans-serif;font-size:16px;font-weight:700;color:${isToday ? 'var(--accent)' : 'var(--text2)'};margin-bottom:8px">${d.getDate()}</div>
+        <div style="font-size:16px" title="Workout">${hasWorkout ? '💪' : (isPast ? '—' : '○')}</div>
+        <div style="font-size:16px;margin-top:3px" title="Meals">${hasMeals ? '✅' : (isPast ? '—' : '○')}</div>
+      </div>
+    `;
+  }
+  grid.innerHTML += '</div>';
+}
+
+function goToDate(dateStr) {
+  currentDate = new Date(dateStr + 'T00:00:00');
+  updateDateDisplay();
+  loadDay();
+}
+
+// ─── TOGGLES & ADJUSTMENTS ───────────────────────────────────────────
+function toggleMealCheck(id) {
+  const data = getDayData();
+  if (!data.mealChecks) data.mealChecks = {};
+  data.mealChecks[id] = !data.mealChecks[id];
+  saveDayData(data);
+  renderMeals(data);
+}
+
+function toggleSupp(id) {
+  const data = getDayData();
+  if (!data.suppChecks) data.suppChecks = {};
+  data.suppChecks[id] = !data.suppChecks[id];
+  saveDayData(data);
+  renderOverview(data);
+}
+
+function setMood(emoji, label) {
+  const data = getDayData();
+  data.mood = emoji;
+  saveDayData(data);
+  document.querySelectorAll('.mood-btn').forEach(btn => {
+    btn.classList.toggle('selected', btn.dataset.mood === emoji);
+  });
+}
+
+function adjustDuration(delta) {
+  const data = getDayData();
+  data.duration = Math.max(0, (data.duration || 45) + delta);
+  saveDayData(data);
+  document.getElementById('durationDisplay').innerHTML = `${data.duration} <span class="weight-unit">min</span>`;
+  document.getElementById('stat-duration').textContent = data.duration;
+}
+
+function adjustWeight(delta) {
+  const data = getDayData();
+  data.weight = Math.max(30, Math.round(((data.weight || WEIGHT_DEFAULT) + delta) * 10) / 10);
+  saveDayData(data);
+  document.getElementById('weightDisplay').innerHTML = `${data.weight} <span class="weight-unit">kg</span>`;
+  const diff = data.weight - WEIGHT_GOAL;
+  const diffText = diff > 0
+    ? `${diff.toFixed(1)} kg to go`
+    : diff < 0
+      ? `${Math.abs(diff).toFixed(1)} kg under goal 🎯`
+      : `Goal reached! 🎉`;
+  document.getElementById('weight-diff').textContent = diffText;
+}
+
+function deleteExercise(id) {
+  const data = getDayData();
+  data.exercises = data.exercises.filter(e => e.id !== id);
+  saveDayData(data);
+  renderWorkout(data);
+}
+
+function deleteMeal(id) {
+  const data = getDayData();
+  data.meals = data.meals.filter(m => m.id !== id);
+  saveDayData(data);
+  renderMeals(data);
+}
+
+function saveNotes(type) {
+  const data = getDayData();
+  if (type === 'workout') data.workoutNotes = document.getElementById('workout-notes').value;
+  else data.mealNotes = document.getElementById('meal-notes').value;
+  saveDayData(data);
+}
+
+// ─── LOAD DAY ────────────────────────────────────────────────────────
+function loadDay() {
+  const data = getDayData();
+  renderWorkout(data);
+  renderMeals(data);
+  renderOverview(data);
+}
+
+// ─── GOOGLE SHEETS SYNC ──────────────────────────────────────────────
+
+const APPS_SCRIPT_CODE = `function doPost(e) {
+  try {
+    var data = JSON.parse(e.postData.contents);
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var action = data.action;
+
+    if (action === 'sync') {
+      var sheetName = data.date; // e.g. "2026-03-02"
+      var sheet = ss.getSheetByName(sheetName);
+      if (!sheet) {
+        sheet = ss.insertSheet(sheetName);
+        sheet.getRange('A1:G1').setValues([['Section','Field','Value','','','','']]);
+        sheet.getRange('A1:G1').setFontWeight('bold').setBackground('#0e0e0e').setFontColor('#b5f23c');
+      } else {
+        sheet.clearContents();
+        sheet.getRange('A1:G1').setValues([['Section','Field','Value','','','','']]);
+        sheet.getRange('A1:G1').setFontWeight('bold').setBackground('#0e0e0e').setFontColor('#b5f23c');
+      }
+
+      var rows = [];
+      var d = data.dayData;
+
+      // Body stats
+      rows.push(['📊 Overview', 'Weight (kg)', d.weight || '']);
+      rows.push(['📊 Overview', 'Mood', d.mood || '']);
+      rows.push(['📊 Overview', 'Duration (min)', d.duration || '']);
+      rows.push(['📊 Overview', 'Water (glasses)', d.water || 0]);
+      rows.push(['📊 Overview', 'Steps', d.steps || 0]);
+
+      // Exercises
+      if (d.exercises && d.exercises.length) {
+        d.exercises.forEach(function(ex) {
+          ex.sets.forEach(function(s, i) {
+            rows.push(['💪 Workout', ex.name + ' — Set ' + (i+1), ex.muscle + ' | ' + s.weight + 'kg × ' + s.reps + ' reps']);
+          });
+        });
+      }
+
+      // Meals checklist
+      var mealLabels = {
+        em: 'Early Morning — Oats',
+        bk: 'Breakfast — Paneer',
+        mm: 'Mid-Morning — Yogurt',
+        lu: 'Lunch — Dal+Rice',
+        pw: 'Pre-Workout',
+        di: 'Dinner — Tofu/Soya',
+        bb: 'Before Bed — Milk'
+      };
+      if (d.mealChecks) {
+        Object.keys(mealLabels).forEach(function(k) {
+          rows.push(['🥗 Meals', mealLabels[k], d.mealChecks[k] ? '✅ Done' : '⬜ Skipped']);
+        });
+      }
+
+      // Custom meals
+      if (d.meals && d.meals.length) {
+        d.meals.forEach(function(m) {
+          rows.push(['🥗 Custom Meal', m.name + ' (' + m.time + ')', 'Protein: ' + (m.protein||0) + 'g | Cal: ' + (m.calories||0) + ' kcal']);
+        });
+      }
+
+      // Supplements
+      var suppLabels = {s1:'B12',s2:'Vit D3+K2',s3:'Creatine',s4:'Omega-3',s5:'Magnesium',s6:'Zinc'};
+      if (d.suppChecks) {
+        var suppStr = Object.keys(suppLabels).map(function(k){ return suppLabels[k] + ': ' + (d.suppChecks[k] ? '✅' : '⬜'); }).join(' | ');
+        rows.push(['💊 Supplements', 'Status', suppStr]);
+      }
+
+      // Notes
+      if (d.workoutNotes) rows.push(['📝 Notes', 'Workout', d.workoutNotes]);
+      if (d.mealNotes) rows.push(['📝 Notes', 'Meals', d.mealNotes]);
+
+      if (rows.length > 0) {
+        sheet.getRange(2, 1, rows.length, 3).setValues(rows);
+        sheet.autoResizeColumns(1, 3);
+      }
+
+      // Update summary sheet
+      var summary = ss.getSheetByName('📈 Summary') || ss.insertSheet('📈 Summary');
+      var sumData = summary.getDataRange().getValues();
+      var dateCol = sumData.map(function(r){ return r[0]; });
+      var rowIdx = dateCol.indexOf(data.date);
+      var sumRow = [data.date, d.weight||'', d.exercises ? d.exercises.length : 0, d.water||0, d.steps||0, d.mood||'', d.duration||0];
+      if (rowIdx === -1) {
+        if (sumData.length <= 1) {
+          summary.getRange(1,1,1,7).setValues([['Date','Weight','Exercises','Water','Steps','Mood','Duration']]);
+          summary.getRange(1,1,1,7).setFontWeight('bold').setBackground('#0e0e0e').setFontColor('#b5f23c');
+        }
+        summary.appendRow(sumRow);
+      } else {
+        summary.getRange(rowIdx+1, 1, 1, 7).setValues([sumRow]);
+      }
+
+      return ContentService.createTextOutput(JSON.stringify({status:'ok', date: data.date})).setMimeType(ContentService.MimeType.JSON);
+    }
+
+    return ContentService.createTextOutput(JSON.stringify({status:'error', msg:'Unknown action'})).setMimeType(ContentService.MimeType.JSON);
+  } catch(err) {
+    return ContentService.createTextOutput(JSON.stringify({status:'error', msg: err.toString()})).setMimeType(ContentService.MimeType.JSON);
+  }
+}
+
+function doGet(e) {
+  return ContentService.createTextOutput(JSON.stringify({status:'ok', msg:'FitTrack API ready!'})).setMimeType(ContentService.MimeType.JSON);
+}`;
+
+// Populate script code in modal
+document.addEventListener('DOMContentLoaded', () => {
+  const el = document.getElementById('appsScriptCode');
+  if (el) el.textContent = APPS_SCRIPT_CODE;
+});
+setTimeout(() => {
+  const el = document.getElementById('appsScriptCode');
+  if (el) el.textContent = APPS_SCRIPT_CODE;
+}, 100);
+
+function copyScript() {
+  navigator.clipboard.writeText(APPS_SCRIPT_CODE).then(() => {
+    const btn = document.getElementById('copyScriptBtn');
+    btn.textContent = '✅ Copied!';
+    btn.style.color = 'var(--accent)';
+    setTimeout(() => { btn.textContent = 'Copy'; btn.style.color = ''; }, 2000);
+  }).catch(() => {
+    const ta = document.createElement('textarea');
+    ta.value = APPS_SCRIPT_CODE;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+    document.getElementById('copyScriptBtn').textContent = '✅ Copied!';
+  });
+}
+
+function getConfig() {
+  try { return JSON.parse(localStorage.getItem('fittrack-sheets-config')) || {}; } catch { return {}; }
+}
+
+function saveConfig(cfg) {
+  localStorage.setItem('fittrack-sheets-config', JSON.stringify(cfg));
+}
+
+function openSettings() {
+  const cfg = getConfig();
+  if (cfg.webAppUrl && cfg.sheetId) {
+    document.getElementById('settings-setup').style.display = 'none';
+    document.getElementById('settings-connected').style.display = 'block';
+    document.getElementById('connected-sheet-id').textContent = cfg.sheetId;
+    updateAutoSyncUI(cfg.autoSync !== false);
+  } else {
+    document.getElementById('settings-setup').style.display = 'block';
+    document.getElementById('settings-connected').style.display = 'none';
+  }
+  document.getElementById('modal-settings').classList.add('open');
+}
+
+async function saveSheetConfig() {
+  const sheetId = document.getElementById('sheetId').value.trim();
+  const webAppUrl = document.getElementById('webAppUrl').value.trim();
+
+  if (!sheetId || !webAppUrl) {
+    alert('Please fill in both the Sheet ID and Web App URL.');
+    return;
+  }
+
+  if (!webAppUrl.includes('script.google.com')) {
+    alert('The Web App URL should be from script.google.com. Please check and try again.');
+    return;
+  }
+
+  setSyncStatus('syncing', 'Testing...');
+
+  try {
+    const testData = {
+      action: 'sync',
+      date: dateKey(currentDate),
+      dayData: getDayData()
+    };
+
+    const res = await fetch(webAppUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain' },
+      body: JSON.stringify(testData)
+    });
+
+    const json = await res.json();
+
+    if (json.status === 'ok') {
+      saveConfig({ sheetId, webAppUrl, autoSync: true });
+      setSyncStatus('synced', 'Synced ✓');
+      document.getElementById('settings-setup').style.display = 'none';
+      document.getElementById('settings-connected').style.display = 'block';
+      document.getElementById('connected-sheet-id').textContent = sheetId;
+      updateAutoSyncUI(true);
+      showToast('✅ Connected to Google Sheets!');
+    } else {
+      throw new Error(json.msg || 'Unknown error');
+    }
+  } catch (err) {
+    setSyncStatus('error', 'Error');
+    alert('Connection failed. Please check:\n1. Your Web App URL is correct\n2. You set access to "Anyone"\n3. You clicked Deploy (not just Save)\n\nError: ' + err.message);
+  }
+}
+
+function disconnectSheets() {
+  if (confirm('Disconnect Google Sheets? Your local data stays safe.')) {
+    localStorage.removeItem('fittrack-sheets-config');
+    setSyncStatus('', 'Connect Sheets');
+    document.getElementById('settings-setup').style.display = 'block';
+    document.getElementById('settings-connected').style.display = 'none';
+    closeModal('settings');
+  }
+}
+
+function toggleAutoSync() {
+  const cfg = getConfig();
+  cfg.autoSync = !cfg.autoSync;
+  saveConfig(cfg);
+  updateAutoSyncUI(cfg.autoSync);
+}
+
+function updateAutoSyncUI(enabled) {
+  const box = document.getElementById('autoSyncBox');
+  const toggle = document.getElementById('autoSyncToggle');
+  if (box) box.textContent = enabled ? '✓' : '';
+  if (toggle) toggle.classList.toggle('checked', enabled);
+}
+
+async function syncToSheets() {
+  const cfg = getConfig();
+  if (!cfg.webAppUrl || cfg.autoSync === false) return;
+
+  setSyncStatus('syncing', 'Syncing...');
+  try {
+    const res = await fetch(cfg.webAppUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain' },
+      body: JSON.stringify({
+        action: 'sync',
+        date: dateKey(currentDate),
+        dayData: getDayData()
+      })
+    });
+    const json = await res.json();
+    if (json.status === 'ok') {
+      setSyncStatus('synced', 'Synced ✓');
+      setTimeout(() => setSyncStatus('synced', 'Sheets ✓'), 2000);
+    } else throw new Error(json.msg);
+  } catch (err) {
+    setSyncStatus('error', 'Sync failed');
+    setTimeout(() => setSyncStatus('', 'Sheets ⚠'), 3000);
+  }
+}
+
+async function syncAllToSheets() {
+  const cfg = getConfig();
+  if (!cfg.webAppUrl) return;
+  setSyncStatus('syncing', 'Syncing...');
+  try {
+    const res = await fetch(cfg.webAppUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain' },
+      body: JSON.stringify({
+        action: 'sync',
+        date: dateKey(currentDate),
+        dayData: getDayData()
+      })
+    });
+    const json = await res.json();
+    if (json.status === 'ok') {
+      setSyncStatus('synced', 'Synced ✓');
+      showToast('✅ Data synced to Google Sheets!');
+    } else throw new Error(json.msg);
+  } catch (err) {
+    setSyncStatus('error', 'Sync failed');
+    showToast('❌ Sync failed. Check your connection.');
+  }
+}
+
+function setSyncStatus(type, label) {
+  const pill = document.getElementById('syncPill');
+  const lbl = document.getElementById('syncLabel');
+  pill.className = 'sync-pill' + (type ? ' ' + type : '');
+  lbl.textContent = label;
+}
+
+function showToast(msg) {
+  const toast = document.createElement('div');
+  toast.style.cssText = `position:fixed;bottom:calc(80px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:var(--surface2);border:1px solid var(--border2);color:var(--text);padding:10px 20px;border-radius:10px;font-size:13px;z-index:9999;white-space:nowrap;box-shadow:0 8px 24px rgba(0,0,0,0.4);animation:slideUp 0.3s ease`;
+  toast.textContent = msg;
+  document.body.appendChild(toast);
+  setTimeout(() => toast.remove(), 3000);
+}
+
+// ─── BACKUP & RESTORE ────────────────────────────────────────────────
+function exportData() {
+  const data = {};
+  const excludeKeys = ['fittrack-sheets-config', 'fittrack-installed', 'fittrack-ios-hint'];
+  for (let i = 0; i < localStorage.length; i++) {
+    const key = localStorage.key(i);
+    if (key && key.startsWith('fittrack-') && !excludeKeys.includes(key)) {
+      data[key] = localStorage.getItem(key);
+    }
+  }
+  const dayCount = Object.keys(data).length;
+  if (dayCount === 0) {
+    showToast('⚠️ No data to export yet');
+    return;
+  }
+  const payload = {
+    app: 'FitTrack',
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    dayCount,
+    data
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `fittrack-backup-${dateKey(new Date())}.json`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  showToast(`✅ Exported ${dayCount} day(s)`);
+}
+
+function importData(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    try {
+      const parsed = JSON.parse(e.target.result);
+      if (!parsed.data || typeof parsed.data !== 'object') {
+        throw new Error('Invalid backup file format');
+      }
+      const keys = Object.keys(parsed.data).filter(k => k.startsWith('fittrack-'));
+      if (keys.length === 0) {
+        throw new Error('No FitTrack data found in this file');
+      }
+      if (!confirm(`Import ${keys.length} day(s) of data?\n\nThis will overwrite any matching dates in your current data. This cannot be undone.`)) {
+        event.target.value = '';
+        return;
+      }
+      keys.forEach(k => {
+        localStorage.setItem(k, parsed.data[k]);
+      });
+      showToast(`✅ Imported ${keys.length} day(s)`);
+      loadDay();
+      event.target.value = '';
+    } catch (err) {
+      alert('Import failed: ' + err.message);
+      event.target.value = '';
+    }
+  };
+  reader.readAsText(file);
+}
+
+// Init sync pill state
+window.addEventListener('load', () => {
+  const cfg = getConfig();
+  if (cfg.webAppUrl) setSyncStatus('synced', 'Sheets ✓');
+  else setSyncStatus('', 'Connect Sheets');
+});
+
+// ─── PWA SETUP ───────────────────────────────────────────────────────
+
+// Inject manifest dynamically
+const manifest = {
+  name: "FitTrack — Gym & Meal Tracker",
+  short_name: "FitTrack",
+  description: "Daily gym workout and vegetarian meal tracker",
+  start_url: "./",
+  display: "standalone",
+  background_color: "#0e0e0e",
+  theme_color: "#0e0e0e",
+  orientation: "portrait-primary",
+  icons: [
+    {
+      src: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='80' fill='%230e0e0e'/%3E%3Ccircle cx='256' cy='200' r='100' fill='%23b5f23c'/%3E%3Ctext x='256' y='420' font-size='180' text-anchor='middle' fill='%23b5f23c' font-family='system-ui'%3E💪%3C/text%3E%3C/svg%3E",
+      sizes: "512x512",
+      type: "image/svg+xml",
+      purpose: "any maskable"
+    }
+  ]
+};
+
+const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+const manifestURL = URL.createObjectURL(manifestBlob);
+document.getElementById('pwa-manifest').href = manifestURL;
+
+// Service Worker for offline support
+if ('serviceWorker' in navigator) {
+  const swCode = `
+    const CACHE = 'fittrack-v1';
+    const ASSETS = [self.location.href];
+
+    self.addEventListener('install', e => {
+      e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)));
+      self.skipWaiting();
+    });
+
+    self.addEventListener('activate', e => {
+      e.waitUntil(caches.keys().then(keys =>
+        Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))
+      ));
+      self.clients.claim();
+    });
+
+    self.addEventListener('fetch', e => {
+      e.respondWith(
+        caches.match(e.request).then(cached => cached || fetch(e.request).catch(() => cached))
+      );
+    });
+  `;
+  const swBlob = new Blob([swCode], { type: 'application/javascript' });
+  const swURL = URL.createObjectURL(swBlob);
+  navigator.serviceWorker.register(swURL).catch(() => {});
+}
+
+// Install prompt (Android Chrome)
+let deferredPrompt = null;
+
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredPrompt = e;
+  setTimeout(() => {
+    if (!localStorage.getItem('fittrack-installed')) {
+      document.getElementById('installBanner').classList.add('visible');
+    }
+  }, 3000);
+});
+
+document.getElementById('installBtn').addEventListener('click', async () => {
+  if (deferredPrompt) {
+    deferredPrompt.prompt();
+    const { outcome } = await deferredPrompt.userChoice;
+    if (outcome === 'accepted') {
+      localStorage.setItem('fittrack-installed', '1');
+      document.getElementById('installBanner').classList.remove('visible');
+    }
+    deferredPrompt = null;
+  }
+});
+
+function dismissInstall() {
+  document.getElementById('installBanner').classList.remove('visible');
+  localStorage.setItem('fittrack-installed', '1');
+}
+
+window.addEventListener('appinstalled', () => {
+  document.getElementById('installBanner').classList.remove('visible');
+  localStorage.setItem('fittrack-installed', '1');
+});
+
+// iOS detection — show manual hint
+const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+const isInStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
+
+if (isIOS && !isInStandalone && !localStorage.getItem('fittrack-ios-hint')) {
+  setTimeout(() => {
+    document.getElementById('iosHint').classList.add('visible');
+    localStorage.setItem('fittrack-ios-hint', '1');
+  }, 4000);
+}
+
+// Bottom nav sync with tab switching
+function switchTabMobile(name, el) {
+  const tabMap = { workout: 0, meals: 1, overview: 2 };
+  const tabs = document.querySelectorAll('.tab');
+  tabs.forEach(t => t.classList.remove('active'));
+  tabs[tabMap[name]].classList.add('active');
+
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('panel-' + name).classList.add('active');
+
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  el.classList.add('active');
+
+  loadDay();
+}
+
+// Keep bottom nav in sync when desktop tabs are used
+const origSwitchTab = window.switchTab;
+window.switchTab = function(name, el) {
+  origSwitchTab(name, el);
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  const navEl = document.getElementById('nav-' + name);
+  if (navEl) navEl.classList.add('active');
+};
+
+// ─── INIT ────────────────────────────────────────────────────────────
+const now = new Date();
+document.getElementById('realDate').textContent =
+  now.toLocaleDateString('en-IN', { weekday:'long', day:'numeric', month:'long', year:'numeric' });
+
+updateDateDisplay();
+resetSetBuilder();
+loadDay();
+
+// Patch saveDayData to auto-sync after every save
+const __origSave = saveDayData;
+window.saveDayData = function(data) {
+  __origSave(data);
+  const cfg = getConfig();
+  if (cfg.webAppUrl && cfg.autoSync !== false) {
+    clearTimeout(window._syncTimer);
+    window._syncTimer = setTimeout(syncToSheets, 1500);
+  }
+};
+</script>
+
+</body>
+</html>
